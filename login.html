@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Expense Tracker</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .login-card {
+            max-width: 400px;
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+        .login-header {
+            background: #5A4FCF;
+            color: white;
+            padding: 30px;
+            border-radius: 16px 16px 0 0;
+            text-align: center;
+        }
+        .login-body {
+            background: white;
+            padding: 30px;
+            border-radius: 0 0 16px 16px;
+        }
+        .form-tabs {
+            display: flex;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e8e8e8;
+        }
+        .tab-button {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+        .tab-button.active {
+            color: #5A4FCF;
+            border-bottom: 3px solid #5A4FCF;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1 class="mb-0">Expense Tracker</h1>
+                <p class="mb-0 mt-2 opacity-75">Manage your expenses securely</p>
+            </div>
+            <div class="login-body">
+                <div class="form-tabs">
+                    <button class="tab-button active" onclick="switchTab('login')">Login</button>
+                    <button class="tab-button" onclick="switchTab('signup')">Sign Up</button>
+                </div>
+
+                <!-- Login Form -->
+                <div id="loginTab" class="tab-content active">
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label for="loginUsername" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="loginUsername" required autocomplete="username" maxlength="5" minlength="5">
+                        </div>
+                        <div class="mb-3">
+                            <label for="loginPassword" class="form-label">Password</label>
+                            <input type="tel" class="form-control" id="loginPassword" required autocomplete="current-password" maxlength="4" minlength="4" pattern="[0-9]{4}" inputmode="numeric">
+                            <small class="text-muted">4 digits only</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 mb-3">Login</button>
+                    </form>
+                    <div id="loginError" class="alert alert-danger d-none"></div>
+                </div>
+
+                <!-- Sign Up Form -->
+                <div id="signupTab" class="tab-content">
+                    <form id="signupForm">
+                        <div class="mb-3">
+                            <label for="signupUsername" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="signupUsername" required autocomplete="username" maxlength="5" minlength="5">
+                            <small class="text-muted">Exactly 5 characters</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="signupPassword" class="form-label">Password</label>
+                            <input type="tel" class="form-control" id="signupPassword" required autocomplete="new-password" maxlength="4" minlength="4" pattern="[0-9]{4}" inputmode="numeric">
+                            <small class="text-muted">4 digits only (0-9)</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="confirmPassword" class="form-label">Confirm Password</label>
+                            <input type="tel" class="form-control" id="confirmPassword" required autocomplete="new-password" maxlength="4" minlength="4" pattern="[0-9]{4}" inputmode="numeric">
+                            <small class="text-muted">4 digits only (0-9)</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 mb-3">Create Account</button>
+                    </form>
+                    <div id="signupError" class="alert alert-danger d-none"></div>
+                    <div id="signupSuccess" class="alert alert-success d-none"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Database Management -->
+    <script src="database.js"></script>
+    <!-- Authentication -->
+    <script src="auth.js"></script>
+    <!-- Login Page Script -->
+    <script>
+        // Switch between login and signup tabs
+        function switchTab(tab) {
+            // Update buttons
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tab + 'Tab').classList.add('active');
+            
+            // Clear errors
+            document.getElementById('loginError').classList.add('d-none');
+            document.getElementById('signupError').classList.add('d-none');
+            document.getElementById('signupSuccess').classList.add('d-none');
+        }
+
+        // Initialize database
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await initDatabase();
+                console.log('Database initialized successfully');
+                
+                // Verify users store exists
+                if (db && db.objectStoreNames.contains('users')) {
+                    console.log('Users store is ready');
+                } else {
+                    console.error('Users store not found after initialization');
+                    alert('Database initialization incomplete. Please refresh the page.');
+                }
+            } catch (error) {
+                console.error('Database initialization error:', error);
+                alert('Failed to initialize database: ' + error.message + '\nPlease refresh the page.');
+            }
+            
+            // Restrict password inputs to numbers only
+            const passwordInputs = ['loginPassword', 'signupPassword', 'confirmPassword'];
+            passwordInputs.forEach(inputId => {
+                const input = document.getElementById(inputId);
+                if (input) {
+                    // Prevent non-numeric input
+                    input.addEventListener('input', function(e) {
+                        this.value = this.value.replace(/[^0-9]/g, '');
+                    });
+                    
+                    // Prevent paste of non-numeric content
+                    input.addEventListener('paste', function(e) {
+                        e.preventDefault();
+                        const paste = (e.clipboardData || window.clipboardData).getData('text');
+                        const numbersOnly = paste.replace(/[^0-9]/g, '');
+                        this.value = numbersOnly.substring(0, 4);
+                    });
+                }
+            });
+            
+            // Restrict username to 5 characters
+            const usernameInputs = ['loginUsername', 'signupUsername'];
+            usernameInputs.forEach(inputId => {
+                const input = document.getElementById(inputId);
+                if (input) {
+                    input.addEventListener('input', function(e) {
+                        if (this.value.length > 5) {
+                            this.value = this.value.substring(0, 5);
+                        }
+                    });
+                }
+            });
+        });
+
+        // Handle login form submission
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+            
+            errorDiv.classList.add('d-none');
+            
+            try {
+                await loginUser(username, password);
+                // Redirect to main app
+                window.location.href = 'index.html';
+            } catch (error) {
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('d-none');
+            }
+        });
+
+        // Handle signup form submission
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('signupUsername').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const errorDiv = document.getElementById('signupError');
+            const successDiv = document.getElementById('signupSuccess');
+            
+            errorDiv.classList.add('d-none');
+            successDiv.classList.add('d-none');
+            
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                errorDiv.textContent = 'Passwords do not match';
+                errorDiv.classList.remove('d-none');
+                return;
+            }
+            
+            try {
+                await registerUser(username, password);
+                successDiv.textContent = 'Account created successfully! Redirecting to login...';
+                successDiv.classList.remove('d-none');
+                
+                // Auto login after registration
+                setTimeout(async () => {
+                    try {
+                        await loginUser(username, password);
+                        window.location.href = 'index.html';
+                    } catch (error) {
+                        // If auto-login fails, switch to login tab
+                        switchTab('login');
+                        document.getElementById('loginUsername').value = username;
+                    }
+                }, 1500);
+            } catch (error) {
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('d-none');
+            }
+        });
+    </script>
+</body>
+</html>
+

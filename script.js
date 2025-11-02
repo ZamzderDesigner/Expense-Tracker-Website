@@ -56,9 +56,18 @@ async function handleFormSubmit(e) {
     // Combine date and time for sorting/comparison
     const dateTime = `${date}T${time}`;
     
+    // Get current user ID
+    const userId = getCurrentUserId();
+    if (!userId) {
+        showNotification('You must be logged in to add expenses.', 'danger');
+        window.location.href = 'login.html';
+        return;
+    }
+    
     // Create expense object
     const expense = {
         id: Date.now(),
+        userId: userId, // Link expense to user
         date: date,
         time: time,
         dateTime: dateTime, // For sorting and filtering
@@ -94,10 +103,17 @@ async function saveExpense(expense) {
     await saveExpenseToDB(expense);
 }
 
-// Load expenses from database
+// Load expenses from database (filtered by current user)
 async function loadExpensesFromStorage() {
     try {
-        return await getAllExpensesFromDB();
+        const userId = getCurrentUserId();
+        if (!userId) {
+            return [];
+        }
+        
+        const allExpenses = await getAllExpensesFromDB();
+        // Filter expenses by current user
+        return allExpenses.filter(expense => expense.userId === userId);
     } catch (error) {
         console.error('Error loading expenses:', error);
         return [];
@@ -445,12 +461,28 @@ async function importData(event) {
                 return;
             }
             
-            // Validate each expense has required fields
-            const validExpenses = expenses.filter(exp => {
-                return exp.hasOwnProperty('date') && 
-                       exp.hasOwnProperty('amount') && 
-                       exp.hasOwnProperty('category');
-            });
+            // Get current user ID
+            const userId = getCurrentUserId();
+            if (!userId) {
+                alert('You must be logged in to import expenses.');
+                event.target.value = '';
+                return;
+            }
+            
+            // Validate each expense has required fields and add userId
+            const validExpenses = expenses
+                .filter(exp => {
+                    return exp.hasOwnProperty('date') && 
+                           exp.hasOwnProperty('amount') && 
+                           exp.hasOwnProperty('category');
+                })
+                .map(exp => {
+                    // Ensure userId is set for imported expenses
+                    if (!exp.userId) {
+                        exp.userId = userId;
+                    }
+                    return exp;
+                });
             
             if (validExpenses.length === 0) {
                 alert('The file does not contain valid expense data.');
@@ -474,8 +506,13 @@ async function importData(event) {
                 );
                 
                 if (importOption) {
-                    // Replace all data
-                    await importExpensesToDB(validExpenses, true);
+                    // Replace all current user's data
+                    // First delete all current user's expenses
+                    const deletePromises = currentExpenses.map(exp => deleteExpenseFromDB(exp.id));
+                    await Promise.all(deletePromises);
+                    
+                    // Then import new expenses
+                    await importExpensesToDB(validExpenses, false);
                     showNotification(`Successfully imported ${validExpenses.length} expense(s). All previous data was replaced.`, 'success');
                 } else {
                     // Merge data - combine and remove duplicates based on ID
@@ -515,9 +552,15 @@ async function importData(event) {
     reader.readAsText(file);
 }
 
-// Clear all data
+// Clear all data (for current user only)
 async function clearAllData() {
     try {
+        const userId = getCurrentUserId();
+        if (!userId) {
+            showNotification('You must be logged in to clear expenses.', 'danger');
+            return;
+        }
+        
         const expenses = await loadExpensesFromStorage();
         
         if (expenses.length === 0) {
@@ -532,7 +575,9 @@ async function clearAllData() {
         );
         
         if (confirmClear) {
-            await clearAllExpensesFromDB();
+            // Delete only current user's expenses
+            const deletePromises = expenses.map(exp => deleteExpenseFromDB(exp.id));
+            await Promise.all(deletePromises);
             await loadExpenses();
             showNotification('All expenses have been cleared.', 'info');
         }
