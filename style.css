@@ -262,6 +262,9 @@ header h1 {
 /* Category Colors */
 .category-fuel { background: #5A4FCF; }
 .category-food { background: #FF6B9D; }
+.category-vegetables { background: #27AE60; }
+.category-fish { background: #3498DB; }
+.category-grocery { background: #F39C12; }
 .category-travel { background: #4ECDC4; }
 .category-shopping { background: #9B59B6; }
 .category-bills { background: #1ABC9C; }

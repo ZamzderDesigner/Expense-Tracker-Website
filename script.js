@@ -140,6 +140,15 @@ async function loadExpenses() {
     }
 }
 
+// Convert category name to valid CSS class name
+function getCategoryClass(categoryName) {
+    return categoryName
+        .toLowerCase()
+        .replace(/\s+/g, '-')  // Replace spaces with hyphens
+        .replace(/&/g, 'and')   // Replace & with 'and'
+        .replace(/[^a-z0-9-]/g, ''); // Remove any other special characters
+}
+
 // Render expenses table
 function renderTable(expenses) {
     const tbody = document.getElementById('expensesTableBody');
@@ -149,17 +158,20 @@ function renderTable(expenses) {
         return;
     }
     
-    tbody.innerHTML = expenses.map(expense => `
+    tbody.innerHTML = expenses.map(expense => {
+        const categoryClass = getCategoryClass(expense.category);
+        return `
         <tr>
             <td>${formatDate(expense.date, expense.time)}</td>
             <td class="amount-cell">₹${expense.amount.toFixed(2)}</td>
-            <td><span class="category-badge category-${expense.category.toLowerCase()}">${expense.category}</span></td>
+            <td><span class="category-badge category-${categoryClass}">${expense.category}</span></td>
             <td>${expense.description || '-'}</td>
             <td>
                 <button class="btn btn-delete btn-sm" onclick="deleteExpense(${expense.id})">Delete</button>
             </td>
         </tr>
-    `).join('');
+        `;
+    }).join('');
 }
 
 // Delete expense
@@ -308,7 +320,7 @@ function renderMonthlyChart(breakdown, total) {
         <div class="bar-chart">
             ${entries.map(([category, amount]) => {
                 const percentage = total > 0 ? (amount / total) * 100 : 0;
-                const categoryClass = `category-${category.toLowerCase()}`;
+                const categoryClass = `category-${getCategoryClass(category)}`;
                 return `
                     <div class="bar-item">
                         <div class="bar-label">${category}</div>
